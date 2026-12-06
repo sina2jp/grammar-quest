@@ -5,49 +5,47 @@ A calm, adventure-themed spelling and grammar app for a 4th grader, with Grade 3
 follows the same rules as Math Arena, Language Quest, Code Quest and Music Quest.
 
 ## For grown-ups: the short version
-- **Home:** one big **Continue** (today's quest, then the next lesson step), three doors (**Spelling**, **Grammar**,
-  **Games**) and **More**. The top bar is the same in every family app: ← · title · ⏱ Today chip · wallet · ⚙ grown-ups.
-- **Today's quest (15–20 minutes):** a warm-up review (missed words and memory checks), one lesson, a game and a quick
-  write. Learning time earns tokens through the shared Family Wallet: every 10 minutes = 1 🪙 (up to 6 a day; under
-  20 minutes in a day: −2 🪙; the numbers come from the wallet's settings, which you can change in the Family Hub).
-- **Spelling** works as word study: about 20 words a week, all from one pattern (vowel teams, r-controlled vowels,
-  silent letters, -tion/-sion, doubling, drop-e, y-to-i, plurals, prefixes, suffixes, homophones, compounds,
-  contractions, schwa, Greek and Latin roots, and commonly misspelled words). Each list opens with a tiny picture of
-  its rule: example words with the pattern letters lit up, one short sentence, and the full rule behind **More**
-  (the teacher code, like VCCV, is shown small for grown-ups). Pretest → word study (pattern sort,
-  look-say-cover-write-check, build the word, the spelling arcade) → posttest (80% graduates the list) → memory checks
-  after 1, 3 and 7 days → Mastered → your paper check (PIN) → Confirmed. Missed words come back in his warm-up on a
-  spaced schedule (1, 3, 7, 14, 30 days). Words are spoken by a recorded voice; the device voice fills in for anything else.
-- **Grammar:** every skill starts with a quick check (he can test out), then a picture-first lesson with a story
-  sentence (I do), two questions together (we do) and practice (you do). The check has 5 questions: 4 right with no
-  hints graduates, and it always includes a question in a new context and an explain-why question. A miss means the
-  skill is taught again another way, then a fresh check. Memory checks after 1, 3 and 7 days lead to Mastered; you can
-  confirm with the PIN. Practice: **Fix the sign**, **Build sentences**, **Dictation**, **Quick write**.
-- **Games:** **Hookshot Speller** (hear a word, catch its letters in order), **Grammar Gauntlet** (run through the gate
-  with the right word or punctuation), **Goron Word Forge** (prefix + root + suffix), and **temple bosses** (mixed review
-  battles). Every game has a visible **▶ Play / 👀 Watch demo** toggle that keeps his place; the demo never earns
-  anything. Difficulty follows what he has mastered.
+- **Home has three big buttons:** **Today**, **Review** and **Play**. The top bar is the same in every family app:
+  ← · title · ⏱ Today chip · 🎁 🪙 his tokens · ⚙ grown-ups.
+- **Today (about 15 minutes)** is one path. A short story beat opens it. Then come a warm-up on his missed words,
+  today's spelling step, one grammar mini-lesson, and a "Done for today" celebration with the tokens he earned and a
+  "Next up" link to the next app in the family plan.
+  - **Spelling, by weekday:** Monday is the pretest. Tuesday to Thursday he practices only the words he missed.
+    Friday is the posttest (80% graduates the list). A missed day catches up on its own, and there is never more than
+    one test a day.
+  - **Grammar:** a new skill starts with a quick check (he can test out). Then comes a short picture-first lesson,
+    "Fix the sign" practice with hints, and the 5-question check (4 right with no hints; one question in a new
+    context and one "explain why"). A miss means the skill is taught another way, and a fresh check comes the next day.
+- **Review** holds the memory checks that are due (after 1, 3 and 7 days, which lead to Mastered) and his missed words.
+- **Play** is **Hookshot Speller** with this week's words. Its **▶ Play / 👀 Watch demo** toggle keeps his place, and the
+  demo never earns anything. Play time counts toward tokens only after that day's Today is done.
+- **Tokens are the only reward:** every 10 minutes of learning in any family app = 1 🪙, up to 6 a day, spent on your
+  reward list (his tokens and tickets live in the family wallet). There are no shards, rupees, Market, cosmetics or
+  Secret Treasures any more. Wallet 1.5 turns his saved shards and rupees into tokens once.
+- **Level:** Grade 4 by default. The placement check on the first day can route him to Grade 3 foundations or the
+  Grade 5 stretch; you can change it in the grown-ups corner.
 - **Help, never a dead end:** 💡 hint → a narrower hint → after 2 tries the answer appears with its reason. Feedback is
-  always kind. **🔊** reads any card aloud and lights up each word as it is read. More → Look and reading has an
-  easy-read font (Atkinson Hyperlegible) and **OpenDyslexic**.
-- **No farming:** a graduated list or skill pays once; retakes use fresh items and pay nothing; a grown-up can unlock
-  review (24 hours, no rewards). Rupees pay only for an item's first correct answer in 30 days.
-- **Secret Treasures:** 18 Gold Skulltulas (6 hidden finds, 12 for effort), like the other apps.
+  always kind. **🔊** reads any card aloud and lights up each word as it is read.
 
 ## Grown-ups corner (⚙, family PIN)
-- **This week:** paste his school spelling list (one word per line or comma-separated; "word - sentence" keeps your
-  sentence). It becomes this week's list (pretest, study, posttest, games). Words not in the app's bank are spoken by
-  the device voice and have no definition.
-- **Mastery:** every grammar skill and spelling list with its status, pre-check, last check and memory checks;
-  confirm mastery or unlock review.
-- **Missed words** and his quick writes. **Paper test:** prints his answer sheet and your word list with sentences.
-- **Rewards, Family sync, Settings** (level, PIN, open all bosses, reset).
-- **Grown-up player:** ⚙ or More → Grown-up player (family PIN) starts your own separate run. It never earns
-  shards, rupees or tokens and never touches his progress. "Back to …" is one tap. Grown-up progress is saved on
-  this device only.
+- **Who's playing:** the Grown-up player (your own run of the same simple app, every level open; it never earns and
+  never touches his progress). "Back to …" is one tap. Grown-up progress is saved on this device only.
+- **School list:** paste his school spelling list (one word per line or comma-separated; "word - sentence" keeps your
+  sentence). It becomes this week's list.
+- **Mastery:** every grammar skill and spelling list with its status, checks and memory checks; confirm or unlock review.
+- **Missed words** and his past quick writes. **Paper test:** prints his answer sheet and your word list.
+- **Rewards:** your reward list and his tickets (family wallet). **Settings:** look (Hyrule / Starlit Grove), reading
+  font (Standard, Easy-read, OpenDyslexic), read-aloud, voice, sound, motion, keyboard, level and the placement check,
+  PIN, reset (keeps a copy). **Backup:** Family Sync and a backup code you can save and restore.
+
+## What changed in this version (simplification)
+His screens now show only Today, Review and Play. Spelling Bee, dictionary skills, quick writes, Grammar Gauntlet,
+Goron Word Forge, temple bosses, the old doors and More, the Market and the Secret Treasures are off his screens. Their
+code stays in the source behind one switch (`GQ.FEATURES.simple`), and none of his data was deleted: progress,
+mastery, missed words, quick writes and history carry over on the same keys.
 
 ## Family modules
-`family-wallet.js` 1.4.1 and `family-sync.js` 1.3.3 are the shared files, unchanged (sha256 pinned in
+`family-wallet.js` 1.5.0 (tokens only) and `family-sync.js` 1.3.3 are the shared files, unchanged (sha256 pinned in
 `tools/build.mjs`; swap both files and the two pins for a newer version). App id `grammar`; this app's own keys
 use the prefix `grammarQuest.` (`grammarQuest.v1` progress — synced; `grammarQuest.pin.v1`, `grammarQuest.archive.v1`
 local). The grown-up player's copy is `grammarQuest.v1@gp` (local only). Other apps' keys are never touched.
@@ -68,7 +66,8 @@ reason, then everything was checked again (record: `content/CHECK.json`). Conten
 - Files: `index.html`, `app.js`, `app.css`, `data.js` (content), `games.js`, `kit.js` (shared Hyrule kit),
   `art-N.js` (images), `audio-N.js` (recorded words and sentences, loaded on demand), the two family modules,
   `sw.js`, `manifest.webmanifest`, `icon-256.webp`, `source.zip` (everything needed to rebuild), `SHA256SUMS`.
-- Build: `python3 tools/sync_content.py && python3 tools/prep_art.py && python3 tools/tts.py && node tools/build.mjs`.
+- Build: `python3 tools/sync_content.py && python3 tools/prep_art.py && python3 tools/tts.py && node tools/build.mjs`
+  (`GQ_FULL=1` also bundles the two dropped games and the boss art).
 - Tests (headless Chromium via playwright-core + @sparticuz/chromium): `tests/smoke.mjs`, `tests/walk.mjs`,
   `tests/preview.mjs` and the others listed in `tests/`.
 - Theme: fan art inspired by The Legend of Zelda: Ocarina of Time; not affiliated with or endorsed by Nintendo.

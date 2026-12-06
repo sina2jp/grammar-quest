@@ -4,7 +4,7 @@
   'use strict';
   var G = window;
   var GQ = (G.GQ = G.GQ || {});
-  GQ.version = '202612060258';
+  GQ.version = '202612061025';
   GQ.app = 'grammar';
   GQ.speed = 1; // tests raise this to run timers faster
 
@@ -1689,12 +1689,20 @@
         return;
       }
       if (step === 'youdo') {
-        var items = L.pickItems(s.id, 3, { level: 1, exclude: {} });
+        var simple = GQ.simple && GQ.simple();
+        var fixes = simple ? L.pickItems(s.id, 3, { level: 1, types: ['fix'] }).filter(function (it) { return it.t === 'fix'; }) : [];
+        var items = fixes.length >= 2 ? fixes : L.pickItems(s.id, 3, { level: 1, exclude: {} });
         L.markUsed(s.id, items);
-        UI.run(host, items, { mode: 'learn', title: 'You do · on your own', lessonId: s.id }).then(function () {
+        UI.run(host, items, { mode: 'learn', title: fixes.length >= 2 ? '🪧 Fix the sign · on your own' : 'You do · on your own', lessonId: s.id }).then(function () {
           if (review) { host.innerHTML = ''; host.appendChild(GR.resultCard({ title: 'Review done', pass: true, lines: ['Nice refresh! Review rounds earn no rewards.'], onNext: function () { GQ.back(); } })); return; }
           L.finishTeach(s.id);
           host.innerHTML = '';
+          // daily path: a lesson that followed today's quick check ends here; the 5-question check comes tomorrow
+          var rp = L.peek(s.id);
+          if (simple && GQ.session && GQ.session.active && rp && rp.pre && GQ.localDay(rp.pre.at) === GQ.today()) {
+            host.appendChild(GR.resultCard({ title: 'Lesson done!', pass: true, lines: ['Great learning, ' + (GQ.P.nickname || GQ.word('hero')) + '!', 'Tomorrow: the 5-question check.'], onNext: GR.after(function () { GQ.home(); }) }));
+            return;
+          }
           host.appendChild(h('div.card.center', [h('h1.title', 'Ready for the check?'), UI.bubble(mentor, 'Five questions. Four right with no hints means you graduate!', { autoRead: true }), h('div.actions', [h('button.btn.primary.big', { 'data-act': 'next', onclick: function () { GQ.go('gcheck', { id: s.id }, { replace: true }); } }, '▶ Start the check')])]));
         });
       }
@@ -1747,6 +1755,10 @@
       UI.run(host, items, { mode: 'learn', title: 'Practice · ' + s.title, lessonId: s.id }).then(function () {
         L.finishReteach(s.id);
         host.innerHTML = '';
+        if (GQ.simple && GQ.simple() && GQ.session && GQ.session.active) {
+          host.appendChild(GR.resultCard({ title: 'Nice work!', pass: true, lines: ['You learned it another way.', 'Tomorrow: a fresh 5-question check.'], onNext: GR.after(function () { GQ.home(); }) }));
+          return;
+        }
         host.appendChild(h('div.card.center', [h('h1.title', 'Ready to try the check again?'), UI.bubble(GR.MENTOR[s.grade], 'New questions this time. You can do it!', { autoRead: true }), h('div.actions', [h('button.btn.primary.big', { 'data-act': 'next', onclick: function () { GQ.go('gcheck', { id: s.id }, { replace: true }); } }, '▶ Start the check')])]));
       });
     }
@@ -1994,6 +2006,8 @@
     var r = SL.peek(list.id) || {}, missed = (r.pre && r.pre.missed) || [];
     var focus = list.words.filter(function (e) { return missed.indexOf(e.w) >= 0; });
     var practiceSet = GQ.uniq(focus.concat(GQ.shuffle(list.words))).slice(0, 8);
+    // the daily path practices only the words he missed
+    if (p.words && p.words.length) practiceSet = list.words.filter(function (e) { return p.words.indexOf(e.w) >= 0; }).slice(0, 8);
     function done() { SL.studied(list.id, act); host.innerHTML = ''; host.appendChild(GQ.grammar.resultCard({ title: 'Nice work!', pass: true, lines: [(SL.STUDY.filter(function (s) { return s.id === act; })[0] || {}).label + ' done ✔'], onNext: GQ.grammar.after(function () { GQ.go('spelling', {}, { replace: true }); }) })); if (GQ.session) GQ.session.mark('lesson'); }
     if (act === 'sort') SP.sortActivity(host, list, done);
     else if (act === 'lcwc') SP.lcwc(host, practiceSet, done);
@@ -2563,7 +2577,7 @@
       GQ.P.placement = { done: true, grade: grade, at: new Date().toISOString(), score: { g3: by[3], g4: by[4], g5: by[5] } };
       GQ.P.settings.grade = grade; GQ.save();
       host.innerHTML = '';
-      host.appendChild(GQ.grammar.resultCard({ title: 'Your starting level: ' + D.gradeName(grade), pass: true, lines: [grade === 3 ? 'We\u2019ll build strong foundations first.' : grade === 5 ? 'Wow! You get the stretch level.' : 'The core level fits you.', 'You can move between levels any time.'], onNext: function () { GQ.home(); } }));
+      host.appendChild(GQ.grammar.resultCard({ title: 'Your starting level: ' + D.gradeName(grade), pass: true, lines: [grade === 3 ? 'We\u2019ll build strong foundations first.' : grade === 5 ? 'Wow! You get the stretch level.' : 'The core level fits you.', GQ.simple && GQ.simple() ? 'Your daily path is ready!' : 'You can move between levels any time.'], onNext: function () { GQ.home(); } }));
     });
     return { el: h('div.flow', host), title: 'Placement check', bg: 'home', music: null, learning: true };
   };
@@ -3024,10 +3038,383 @@
   }
   MQ.iconize = convert;
   var pending = false;
-  function schedule() { if (pending) return; pending = true; (window.requestAnimationFrame || setTimeout)(function () { pending = false; convert(document.getElementById('screen')); Array.prototype.forEach.call(document.querySelectorAll('.modal, .findtoast, .toast, #topbar .tb-title'), convert); }); }
+  function schedule() { if (pending) return; pending = true; (window.requestAnimationFrame || setTimeout)(function () { pending = false; convert(document.getElementById('screen')); Array.prototype.forEach.call(document.querySelectorAll('.modal, .findtoast, .toast, #topbar .tb-title, #topbar .tb-tokens'), convert); }); }
   MQ.iconsStart = function () {
     schedule();
     try { new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+  };
+})();
+
+/* 13-simple.js */
+/* Grammar & Spelling Quest — the simple daily path (family simplification round).
+   Home has three big buttons: Today (the daily path), Review (memory checks that are due + missed words) and Play
+   (Hookshot Speller, the one game). Tokens from learning time are the only reward.
+   Everything here sits behind GQ.FEATURES.simple (on by default). The older screens stay in source but are hidden from
+   his screens by the router guard below; set GQ.FEATURES.simple = false to bring them back. Nothing he earned or
+   learned is deleted, and saved shard and rupee balances are never touched (the wallet converts them to tokens). */
+(function () {
+  'use strict';
+  var GQ = window.GQ, h = GQ.h, UI = GQ.ui, D = GQ.data, L = GQ.learn, SL = GQ.lists, W = GQ.wallet, GR = GQ.grammar;
+  var F = (GQ.FEATURES = GQ.FEATURES || {});
+  if (F.simple === undefined) F.simple = true;
+  // earning flags: shards, rupees and Secret Treasures stop (his saved balances stay as they are)
+  if (F.shards === undefined) F.shards = !F.simple;
+  if (F.rupees === undefined) F.rupees = !F.simple;
+  if (F.secrets === undefined) F.secrets = !F.simple;
+  GQ.simple = function () { return !!F.simple; };
+  if (!F.simple) return;
+
+  // ---------- 1. what his screens can open ----------
+  // dropped from his screens (code kept): the old doors and menus, Spelling Bee, dictionary skills, quick writes, the
+  // other games, temple bosses, treasure/market, the level chooser, settings and about (both now in the grown-ups corner)
+  GQ.DROPPED = { spelling: 1, grammar: 1, games: 1, more: 1, lists: 1, bee: 1, dictionary: 1, write: 1, mywriting: 1, level: 1, mytime: 1, treasure: 1,
+    market: 1, bosses: 1, boss: 1, settings: 1, about: 1, skill: 1, practice: 1, session: 1, warmup: 1 };
+  GQ.CORNER_ONLY = { paper: 1, printtest: 1, gpstats: 1 };
+  GQ.GAMES_ON = { hookshot: 1 };
+  GQ.DEEP = { home: 1, today: 1, review: 1, play: 1 };
+  function cornerOpen() { return GQ.isGrownup() || !!(GQ.parent && Date.now() < GQ.parent.unlockedUntil); }
+  var go0 = GQ.go;
+  GQ.go = function (name, params, opts) {
+    params = params || {};
+    if (GQ.DROPPED[name]) { GQ.blocked = (GQ.blocked || 0) + 1; name = name === 'session' ? 'today' : 'home'; params = {}; }
+    else if (name === 'game' && params.id && !GQ.GAMES_ON[params.id]) { GQ.blocked = (GQ.blocked || 0) + 1; name = 'play'; params = {}; }
+    else if (GQ.CORNER_ONLY[name] && !cornerOpen()) { GQ.blocked = (GQ.blocked || 0) + 1; name = 'home'; params = {}; }
+    return go0.call(GQ, name, params, opts);
+  };
+
+  // ---------- 2. tokens are the only reward ----------
+  var once0 = W.once, rupee0 = W.rupee, secret0 = W.secret;
+  W.once = function (onceId, shards, label) { if (F.shards) return once0(onceId, shards, label); W.last = { paid: 0, banked: 0, reason: 'tokens-only' }; return 0; };
+  W.rupee = function (itemId, n) { return F.rupees ? rupee0(itemId, n) : 0; };
+  W.secret = function (id) { return F.secrets ? secret0(id) : false; };
+  W.retryPending = function () { return 0; }; // shards waiting from before stay recorded; nothing new is paid
+  W.rewardLine = function () { return null; };
+  W.applyEquipped = function () {}; // no cosmetics on his screens
+  /** learning time counts; Play counts only after today's path is done; the demo and the grown-up never count */
+  W.isLearning = function () { var c = GQ.current(); if (!c || W.demo || GQ.isGrownup()) return false; if (c.play) return PT.doneToday(); return !!c.learning; };
+  /** the top bar's token count (the wallet's own tokens-only counter replaces it when the module offers one) */
+  W.tokens = function () { var f = W.FW(); try { return f && f.tokens ? f.tokens() : null; } catch (e) { return null; } };
+  var counterApi = null;
+  W.mountCounter = function (el) {
+    var f = W.FW();
+    if (f && f.TOKENS_ONLY && typeof f.mountCounter === 'function') { // wallet 1.5: "🎁 🪙 N", opens his rewards
+      if (counterApi && counterApi.skin !== W.skin()) { try { counterApi.api.destroy(); } catch (e) {} counterApi = null; }
+      if (!counterApi) { var holder = h('span.tb-counter', { 'data-testid': 'tokens' }); try { counterApi = { skin: W.skin(), holder: holder, api: f.mountCounter(holder, { app: W.APP, skin: W.skin(), onOpen: function () { GQ.audio.sfx('select'); GQ.go('tokens'); } }) }; } catch (e) { GQ.logError(e); counterApi = null; } }
+      if (counterApi) { el.appendChild(counterApi.holder); try { counterApi.api.update(); } catch (e) {} return; }
+    }
+    var t = W.tokens(), n = t ? t.balance : 0;
+    el.appendChild(h('span.tb-tokens', { 'data-testid': 'tokens', role: 'img', 'aria-label': n + (n === 1 ? ' token' : ' tokens'), title: 'Tokens' }, [h('span.tk-ico', '🪙'), h('b', String(n))]));
+  };
+  /** his tokens and the grown-up's reward list (wallet 1.5's tokens-only wallet; older wallets: not shown) */
+  GQ.screens.tokens = function () {
+    var f = W.FW(), host = h('div.wallethost');
+    if (!f || !f.TOKENS_ONLY || GQ.isGrownup()) { GQ.blocked = (GQ.blocked || 0) + 1; return GQ.screens.home(); }
+    var el = h('div.card.wide.tokenscard', [host]);
+    return { el: el, title: 'My tokens', bg: 'treasure', music: null, learning: false, mounted: function () { try { f.mountWallet(host, { app: W.APP, skin: W.skin(), pinCheck: W.pinCheck }); } catch (e) { GQ.logError(e); } } };
+  };
+  GQ.DEEP.tokens = 1;
+  // a grown-up's reset keeps a copy of his progress first (one archive slot), so nothing is ever lost by accident
+  var reset0 = GQ.resetProgress;
+  GQ.resetProgress = function () { try { if (!GQ.viewOnly()) GQ.store.set(GQ.KEYS.archive, { v: 1, at: new Date().toISOString(), progress: GQ.P }); } catch (e) { GQ.logError(e); } reset0(); };
+
+  // ---------- 3. the daily path ----------
+  var PT = (GQ.path = {});
+  PT.MINUTES = 15;
+  PT.state = function () {
+    var P = GQ.P, s = P.path || (P.path = { v: 1, days: {} });
+    if (s.day !== GQ.today()) { s.day = GQ.today(); s.steps = {}; s.plan = null; }
+    s.days = s.days || {}; s.steps = s.steps || {};
+    return s;
+  };
+  PT.doneToday = function () { var s = GQ.P && GQ.P.path; return !!(s && s.day === GQ.today() && s.steps && s.steps.done); };
+  /** today's spelling step, by weekday: Monday pretest, Tuesday–Thursday practice of the missed words, Friday posttest
+   *  (catch-up on any day: the pretest first; a posttest once he practiced at least one day; never two tests in a day) */
+  PT.spellKind = function (list) {
+    if (!list) return { kind: 'none', why: 'nolist' };
+    if (SL.isGraduated(list.id)) return { kind: 'none', why: 'graduated' };
+    var r = SL.peek(list.id) || {}, today = GQ.today(), dow = new Date().getDay();
+    if (!r.pre) return { kind: 'pretest' };
+    var lastTest = GQ.localDay(r.pre.at);
+    if (r.post && r.post.at && GQ.localDay(r.post.at) > lastTest) lastTest = GQ.localDay(r.post.at);
+    if (lastTest >= today) return { kind: 'practice' };
+    var practiced = (r.practiceDays || []).filter(function (d) { return d > lastTest && d < today; }).length;
+    if (practiced >= 1 && (dow === 5 || dow === 6 || dow === 0)) return { kind: 'posttest' };
+    if (practiced >= 3) return { kind: 'posttest' };
+    return { kind: 'practice' };
+  };
+  /** the words to practice: the ones he missed on his last test of this list */
+  PT.practiceWords = function (list) {
+    var r = SL.peek(list.id) || {}, missed = (r.post && r.pre && r.post.at > r.pre.at ? r.post.missed : r.pre && r.pre.missed) || [];
+    var ws = list.words.filter(function (e) { return missed.indexOf(e.w) >= 0; });
+    if (!ws.length) ws = list.words.slice().sort(function (a, b) { return ((SL.word(a.w) || {}).b || 0) - ((SL.word(b.w) || {}).b || 0); }).slice(0, 5);
+    return ws.slice(0, 8);
+  };
+  PT.plan = function () {
+    var s = PT.state();
+    if (!s.plan) {
+      var list = SL.current(), sk = PT.spellKind(list), skill = L.nextSkill();
+      s.plan = { list: list ? list.id : null, spell: sk.kind, why: sk.why || null, skill: skill ? skill.id : null, act: GQ.daysBetween('2026-01-04', GQ.today()) % 2 ? 'build' : 'lcwc' };
+      GQ.save();
+    }
+    return s.plan;
+  };
+  PT.SPELL_LABEL = { pretest: 'Spelling pretest', practice: 'Practice your missed words', posttest: 'Spelling posttest', none: 'Spelling' };
+  PT.steps = function () {
+    var pl = PT.plan(), skill = pl.skill && D.skill(pl.skill), gstep = skill ? L.next(skill.id).step : null;
+    var gl = !skill ? 'Grammar' : gstep === 'pre' ? 'Grammar: quick check' : gstep === 'check' ? 'Grammar: the 5-question check' : gstep === 'reteach' ? 'Grammar: another way' : 'Grammar mini-lesson';
+    return [
+      { id: 'warm', icon: '🔁', label: 'Warm-up', sub: 'Your missed words' },
+      { id: 'spell', icon: '🔤', label: PT.SPELL_LABEL[pl.spell] || 'Spelling', sub: pl.spell === 'none' ? 'This week\u2019s list is done' : D.plainTitle(D.list(pl.list) || SL.current()) },
+      { id: 'grammar', icon: '🪧', label: gl, sub: skill ? skill.title : 'All grammar done!' },
+    ];
+  };
+  PT.next = function () { var s = PT.state(); return PT.steps().filter(function (x) { return !s.steps[x.id]; })[0] || null; };
+  PT.complete = function (id) {
+    var s = PT.state(); if (s.steps[id]) return;
+    s.steps[id] = new Date().toISOString();
+    if (id === 'spell' && s.plan && s.plan.spell === 'practice' && s.plan.list && D.list(s.plan.list)) {
+      var r = SL.rec(s.plan.list); r.practiceDays = r.practiceDays || []; if (r.practiceDays.indexOf(GQ.today()) < 0) r.practiceDays.push(GQ.today());
+      if (r.practiceDays.length > 30) r.practiceDays = r.practiceDays.slice(-30);
+    }
+    if (!PT.next()) { s.steps.done = new Date().toISOString(); s.days[GQ.today()] = { done: true }; var k = Object.keys(s.days).sort(); if (k.length > 90) delete s.days[k[0]]; }
+    GQ.save();
+  };
+  /** start a step of the path; its screens come back here when they finish */
+  PT.start = function (id) {
+    var pl = PT.plan(); SE.active = id;
+    if (id === 'warm') { GQ.go('warm'); return; }
+    if (id === 'spell') {
+      var list = D.list(pl.list) || SL.current();
+      if (!list || pl.spell === 'none') { PT.complete('spell'); SE.active = false; GQ.toast('✔ Spelling: this week\u2019s list is done!'); GQ.refresh(); return; }
+      if (pl.spell === 'pretest') GQ.go('stest', { id: list.id, kind: 'pre' });
+      else if (pl.spell === 'posttest') GQ.go('stest', { id: list.id, kind: 'post' });
+      else GQ.go('study', { id: list.id, act: pl.act, words: PT.practiceWords(list).map(function (e) { return e.w; }), title: 'Practice your missed words' });
+      return;
+    }
+    if (id === 'grammar') {
+      var skill = pl.skill && D.skill(pl.skill);
+      if (!skill || L.isGraduated(skill.id)) { var nx = L.nextSkill(); skill = nx; pl.skill = nx ? nx.id : null; GQ.save(); }
+      if (!skill) { PT.complete('grammar'); SE.active = false; GQ.refresh(); return; }
+      GR.open(skill.id);
+    }
+  };
+
+  // GQ.session: the hooks older screens call (mark / returnTo / active) now feed the path
+  var SE = (GQ.session = { active: false });
+  SE.mark = function () {}; // steps complete when their screen hands back to the path
+  SE.done = function (id) { return !!PT.state().steps[id]; };
+  SE.allDone = PT.doneToday;
+  SE.returnTo = function () { if (!SE.active) return null; var step = SE.active; return function () { SE.active = false; PT.complete(step); GQ.go('today', {}, { replace: true }); }; };
+  SE.continueInfo = function () { return null; };
+
+  // short story beats that open Today (names follow the look; at most 12 words a line)
+  PT.BEATS = [
+    ['saria', 'The wind blew the signs around {village}!', 'Let\u2019s fix some words today.'],
+    ['impa', 'A messenger needs a sharp speller.', 'Are you ready, {hero}?'],
+    ['darunia', 'Strong words make strong heroes!', 'Let\u2019s train your words today.'],
+    ['navi', 'Hey, listen! New words are hiding in {forest}.', 'Let\u2019s find them together.'],
+    ['zelda', 'The castle library needs your help.', 'Every word you learn is a key.'],
+    ['owl', 'Hoo! A wise hero practices a little every day.', 'Today is your day.'],
+    ['malon', 'The signs at {ranch} are all mixed up!', 'Can you help me fix them?'],
+    ['ruto', 'Words are floating down to {lake}!', 'Catch them with me.'],
+  ];
+  PT.beat = function () { return PT.BEATS[GQ.daysBetween('2026-01-04', GQ.today()) % PT.BEATS.length]; };
+
+  // ---------- 4. screens ----------
+  var homeTile = function (key, icon, label, sub, onClick, cls) {
+    return h('button.tile.bigtile' + (cls ? '.' + cls : ''), { 'data-key': key, onclick: function () { GQ.audio.sfx('select'); GQ.audio.unlock(); onClick(); } }, [h('span.ticon', icon), h('span.tlabel', label), sub ? h('span.tsub', sub) : null]);
+  };
+  PT.reviewCount = function () {
+    var mem = L.dueMemChecks().length, words = GQ.uniq(SL.dueWords(50).concat(SL.missed())).length;
+    return { mem: mem, words: words, total: mem + words };
+  };
+  GQ.screens.home = function () {
+    if (!GQ.P.nickname) return GQ.screens.welcome();
+    SE.active = false;
+    var nx = PT.next(), done = PT.doneToday(), rc = PT.reviewCount(), stepsN = PT.steps().length;
+    var todaySub = done ? '✔ Done for today!' : nx && PT.state().steps.beat ? 'Next: ' + nx.label : 'About ' + PT.MINUTES + ' minutes';
+    var reviewSub = rc.total ? (rc.mem ? rc.mem + ' memory ' + (rc.mem === 1 ? 'check' : 'checks') + (rc.words ? ' · ' : '') : '') + (rc.words ? rc.words + ' ' + (rc.words === 1 ? 'word' : 'words') : '') : 'All caught up';
+    var fairy = GQ.art.img(GQ.art.portrait('navi'), 'home-navi', GQ.word('navi'));
+    var el = h('div.home.home3', [
+      h('div.home-hello', [fairy, h('div', [h('h1.display.small', 'Grammar & Spelling Quest'), h('p.say', GQ.isGrownup() ? 'Grown-up player: your own run. No rewards here.' : 'Hi, ' + GQ.P.nickname + '! Ready for today?')])]),
+      h('div.bigtiles', [
+        homeTile('today', done ? '✅' : '🗺', 'Today', todaySub, function () { GQ.go('today'); }, 'primary'),
+        homeTile('review', '🧠', 'Review', reviewSub, function () { GQ.go('review'); }),
+        homeTile('play', '🎯', 'Play', GQ.gamehost.title('hookshot') + (done || GQ.isGrownup() ? '' : ' · counts after Today'), function () { GQ.go('play'); }),
+      ]),
+      h('div.nextup-home'),
+    ]);
+    UI.onKey(function (e, typing) { if (!typing && e.key === '?') { GQ.screens.shortcuts(); return true; } return false; });
+    void stepsN;
+    var nu = null;
+    return { el: el, title: 'Grammar & Spelling Quest', bg: 'home', music: 'forest', learning: false,
+      mounted: function () { var f = W.FW(), host = el.querySelector('.nextup-home'); if (f && typeof f.mountNextUp === 'function' && !GQ.isGrownup() && host) { try { nu = f.mountNextUp(host, { app: W.APP, skin: W.skin() }); } catch (e) { GQ.logError(e); } } },
+      cleanup: function () { if (nu && nu.destroy) try { nu.destroy(); } catch (e) {} } };
+  };
+
+  /** Today: story beat → warm-up → spelling step → grammar mini-lesson → done */
+  GQ.screens.today = function () {
+    SE.active = false;
+    var s = PT.state(), steps = PT.steps(), nx = PT.next();
+    if (PT.doneToday() || !nx) return PT.doneScreen();
+    if (!s.steps.beat) {
+      var b = PT.beat();
+      var card = h('div.card.center.beat', [h('span.chip', 'Today · about ' + PT.MINUTES + ' minutes'), UI.bubble(b[0], GQ.tok(b[1]) + ' ' + GQ.tok(b[2]), { autoRead: true, big: true }),
+        h('div.beatmap', steps.map(function (x, i) { return h('span.beatstep', [h('b', String(i + 1)), ' ' + x.label]); })),
+        h('div.actions', [h('button.btn.primary.big', { 'data-act': 'go', onclick: function () { s.steps.beat = new Date().toISOString(); GQ.save(); PT.start(steps[0].id); } }, '▶ Let\u2019s go')])]);
+      return { el: card, title: 'Today', bg: 'session', music: 'forest', learning: false };
+    }
+    var dots = h('div.pathdots', steps.map(function (x) { var d = !!s.steps[x.id], now = nx && nx.id === x.id; return h('div.pathstep' + (d ? '.done' : now ? '.now' : ''), [h('span.pathico', d ? '✅' : x.icon), h('span.pathlabel', x.label), h('span.pathsub', d ? 'Done!' : x.sub || '')]); }));
+    var el = h('div.card.center.pathcard', [h('h1.title', 'Today'), dots,
+      h('div.actions', [h('button.btn.primary.big', { 'data-act': 'go', onclick: function () { PT.start(nx.id); } }, '▶ ' + nx.label), h('button.btn', { 'data-act': 'home', onclick: function () { GQ.home(); } }, '🏠 Home')])]);
+    return { el: el, title: 'Today', bg: 'session', music: 'forest', learning: false };
+  };
+  /** the celebration that closes Today: tokens earned today and the wallet's "Next up" link */
+  PT.doneScreen = function () {
+    var t = W.tokens(), today = (t && t.today) || {}, rc = PT.reviewCount(), next = h('div.nextup'), f = W.FW();
+    var hero = GQ.art.img(GQ.art.full('cheering'), 'done-hero');
+    var lines = [GQ.isGrownup() ? 'Nice work! Grown-up play earns no tokens.' : (today.tokens != null ? 'Tokens today: ' + today.tokens + ' · ' + (today.minutes || 0) + ' learning minutes.' : 'Great learning today!'),
+      GQ.isGrownup() ? '' : 'Play time counts toward tokens now.'];
+    if (rc.mem) lines.push('🧠 ' + rc.mem + ' memory ' + (rc.mem === 1 ? 'check is' : 'checks are') + ' waiting in Review.');
+    var el = h('div.card.center.donecard', [h('div.confetti', { 'aria-hidden': 'true' }), hero, h('h1.title', '🎉 Done for today!'), UI.lines(lines.filter(Boolean)), next,
+      h('div.actions', [h('button.btn.primary.big', { 'data-act': 'home', onclick: function () { GQ.home(); } }, '🏠 Home')])]);
+    GQ.audio.sfx('levelup');
+    var nu = null;
+    return { el: el, title: 'Done for today', bg: 'session', music: 'forest', learning: false,
+      mounted: function () { if (f && typeof f.mountNextUp === 'function' && !GQ.isGrownup()) { try { nu = f.mountNextUp(next, { app: W.APP, skin: W.skin() }); } catch (e) { GQ.logError(e); } } },
+      cleanup: function () { if (nu && nu.destroy) try { nu.destroy(); } catch (e) {} } };
+  };
+
+  /** the warm-up: missed words first, then words due today (about 2 minutes) */
+  GQ.screens.warm = function () {
+    var host = h('div.flowhost');
+    var ws = GQ.uniq(SL.missed().concat(SL.dueWords(10))).map(SL.entryFor).filter(function (e) { return e && e.w; }).slice(0, 5);
+    var kind = 'Warm-up';
+    if (!ws.length) { var l = SL.current(); ws = l ? GQ.sample(l.words, 3) : []; }
+    var items = ws.map(function (e) { return { id: 'w-warm-' + e.w, t: 'spell', entry: e, q: 'Warm-up: spell the word.' }; });
+    UI.run(host, items, { mode: 'review', title: kind, lessonId: 'warmup', maxTries: 2 }).then(function (res) {
+      res.forEach(function (r) { SL.recordWord(r.item.entry.w, r.right, null, 'review'); });
+      GQ.save();
+      var right = res.filter(function (r) { return r.right; }).length;
+      host.innerHTML = '';
+      host.appendChild(GR.resultCard({ title: 'Warm-up done!', right: right, total: res.length, pass: right >= Math.ceil(res.length * 0.6), lines: [right === res.length ? 'Your brain is warmed up!' : 'Missed words come back soon.'], onNext: SE.returnTo() || function () { GQ.home(); } }));
+    });
+    return { el: h('div.flow', host), title: 'Warm-up', bg: 'review', music: null, learning: true };
+  };
+
+  /** Review: memory checks that are due (+1 / +3 / +7 days) and his missed words, in one short mixed round */
+  GQ.screens.review = function () {
+    SE.active = false;
+    var host = h('div.flowhost'), rc = PT.reviewCount();
+    function start() {
+      var items = [], src = [];
+      L.dueMemChecks().slice(0, 3).forEach(function (d) {
+        if (d.kind === 'skill') L.pickItems(d.id, 3, { level: 2 }).forEach(function (it) { items.push(it); src.push(d); });
+        else { var l = D.list(d.id); if (l) GQ.sample(l.words, 3).forEach(function (e) { items.push({ id: 'w-mem-' + e.w, t: 'spell', entry: e, q: 'Memory check: spell the word.' }); src.push(d); }); }
+      });
+      GQ.uniq(SL.dueWords(8).concat(SL.missed())).slice(0, Math.max(3, 12 - items.length)).map(SL.entryFor).filter(function (e) { return e && e.w; })
+        .forEach(function (e) { items.push({ id: 'w-rev-' + e.w, t: 'spell', entry: e, q: 'Review: spell the word.' }); src.push({ kind: 'word', w: e.w }); });
+      var order = GQ.shuffle(items.map(function (_, i) { return i; }));
+      var its = order.map(function (i) { return items[i]; }), srcs = order.map(function (i) { return src[i]; });
+      UI.run(host, its, { mode: 'review', title: 'Review', lessonId: 'review', maxTries: 2 }).then(function (res) {
+        var by = {};
+        res.forEach(function (r, i) {
+          var s = srcs[i];
+          if (s.kind === 'skill' || s.kind === 'list') { var key = s.kind + ':' + s.id; (by[key] = by[key] || { s: s, res: [] }).res.push(s.kind === 'list' ? { w: r.item.entry.w, right: r.right, hints: r.hints } : r); }
+          else SL.recordWord(s.w, r.right, null, 'review');
+        });
+        var lines = [];
+        Object.keys(by).forEach(function (k) {
+          var g = by[k], out = g.s.kind === 'skill' ? L.finishMem(g.s.id, g.s.k, g.res) : SL.finishMem(g.s.id, g.s.k, g.res);
+          var t = g.s.kind === 'skill' ? D.skill(g.s.id).title : D.plainTitle(D.list(g.s.id));
+          lines.push((out.mastered ? '⭐ Mastered: ' : out.pass ? '🧠 Remembered: ' : '🔁 Comes back tomorrow: ') + t);
+        });
+        GQ.save();
+        var right = res.filter(function (r) { return r.right; }).length;
+        host.innerHTML = '';
+        host.appendChild(GR.resultCard({ title: 'Review done!', right: right, total: res.length, pass: right >= Math.ceil(res.length * 0.7), lines: lines.length ? lines.slice(0, 3) : ['Words you miss come back sooner.'], onNext: function () { GQ.home(); }, nextLabel: '🏠 Home' }));
+      });
+    }
+    var parts = [];
+    if (rc.mem) parts.push(rc.mem + ' memory ' + (rc.mem === 1 ? 'check' : 'checks'));
+    if (rc.words) parts.push(rc.words + ' ' + (rc.words === 1 ? 'word' : 'words') + ' to practice');
+    host.appendChild(h('div.card.center.reviewcard', [h('h1.title', '🧠 Review'), UI.bubble('owl', rc.total ? 'Waiting for you: ' + parts.join(' and ') + '.' : 'All caught up! Nothing is due today.', { autoRead: true }),
+      h('div.actions', [rc.total ? h('button.btn.primary.big', { 'data-act': 'start', onclick: start }, '▶ Start review') : h('button.btn.primary.big', { 'data-act': 'home', onclick: function () { GQ.home(); } }, '🏠 Home')])]));
+    return { el: h('div.flow', host), title: 'Review', bg: 'review', music: null, learning: true };
+  };
+
+  // the games show a star for each right word, never a rupee
+  var STAR = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="#ffd34d" stroke="#a26b00" stroke-width="1.2" d="M12 2.6l2.8 6 6.5.7-4.9 4.4 1.4 6.4L12 16.9 6.2 20.1l1.4-6.4L2.7 9.3l6.5-.7z"/></svg>');
+  var art0 = GQ.gamehost.art;
+  GQ.gamehost.art = function (id) { var a = art0(id); a.rupee = STAR; return a; };
+
+  /** Play: Hookshot Speller with his words; play time counts toward tokens once today's path is done */
+  GQ.screens.play = function () {
+    SE.active = false;
+    var spec = GQ.screens.game({ id: 'hookshot' });
+    spec.play = true; spec.learning = true;
+    if (!PT.doneToday() && !GQ.isGrownup()) { var bar = spec.el && spec.el.querySelector('.gamebar'); if (bar) bar.appendChild(h('span.playnote', 'Play time counts after Today')); }
+    return spec;
+  };
+
+  // first run: one placement check routes the level (Grade 4 by default); no level choices on his screens
+  GQ.screens.placementAsk = function () {
+    var el = h('div.card.center', [h('h1.title', 'A quick check first'), UI.bubble('owl', 'A few questions help me plan your path. About 5 minutes.', { autoRead: true }),
+      h('div.actions', [h('button.btn.primary.big', { 'data-act': 'placement', onclick: function () { GQ.go('placement', {}, { replace: true }); } }, '▶ Start'), h('button.btn', { 'data-act': 'skip', onclick: function () { GQ.P.placement.done = true; GQ.P.placement.grade = GQ.P.placement.grade || 4; GQ.save(); GQ.home(); } }, 'Later')])]);
+    return { el: el, title: 'Placement', bg: 'home', music: 'forest', learning: false };
+  };
+
+  // ---------- 5. the grown-ups corner gets everything else ----------
+  var PA = GQ.parent;
+  PA.TABS = [
+    { id: 'week', label: 'School list' }, { id: 'mastery', label: 'Mastery' }, { id: 'words', label: 'Missed words' }, { id: 'print', label: 'Paper test' },
+    { id: 'rewards', label: 'Rewards' }, { id: 'settings', label: 'Settings' }, { id: 'backup', label: 'Backup' },
+  ];
+  var settings0 = PA.render.settings;
+  PA.render.settings = function (body, cleanup) {
+    var s = GQ.P.settings;
+    function set(k, v) { s[k] = v; GQ.save(); GQ.applyLook(); if (k === 'music') GQ.audio.bgm(v ? 'forest' : null); GQ.refresh(); }
+    function row(title, kids) { return h('section.psec', [h('h2.subtitle', title)].concat(kids)); }
+    function tgl(key, label, on, fn) { return h('button.btn' + (on ? '.primary' : ''), { 'data-act': key, 'aria-pressed': on ? 'true' : 'false', onclick: fn }, label); }
+    body.appendChild(row('Look', [h('div.actions', GQ.sync.look() ? [h('p', GQ.sync.HUB_LINE)] : [tgl('look-hyrule', 'Hyrule', s.look !== 'grove', function () { set('look', 'hyrule'); }), tgl('look-grove', 'Starlit Grove', s.look === 'grove', function () { set('look', 'grove'); })])]));
+    body.appendChild(row('Reading font', [h('div.actions', [['standard', 'Standard'], ['legible', 'Easy-read'], ['dyslexic', 'OpenDyslexic']].map(function (f) { return tgl('font-' + f[0], f[1], (s.font || 'standard') === f[0], function () { set('font', f[0]); }); }))]));
+    body.appendChild(row('Reading and sound', [h('div.actions', [
+      tgl('readAloud', 'Read lessons aloud', !!s.readAloud, function () { set('readAloud', !s.readAloud); }),
+      tgl('clips', 'Recorded voice', s.clips !== false, function () { set('clips', s.clips === false); }),
+      tgl('music', 'Music', !!s.music, function () { set('music', !s.music); }), tgl('sfx', 'Sounds', !!s.sfx, function () { set('sfx', !s.sfx); }),
+      tgl('motion', 'Motion', !!s.motion, function () { set('motion', !s.motion); }),
+      h('button.btn', { 'data-act': 'keyboard', onclick: function () { set('keyboard', s.keyboard === 'auto' ? 'screen' : s.keyboard === 'screen' ? 'keys' : 'auto'); } }, 'Keyboard: ' + ({ auto: 'automatic', screen: 'on-screen', keys: 'his keyboard' }[s.keyboard] || 'automatic')),
+    ])]));
+    body.appendChild(row('Level (set by the placement check)', [h('p.small', 'Grade 4 is the default path. Grade 3 foundations and the Grade 5 stretch come from the placement check.'),
+      h('div.actions', [3, 4, 5].map(function (g) { return tgl('grade-' + g, D.gradeName(g), (s.grade || 4) === g, function () { s.grade = g; GQ.save(); if (GQ.P.path) GQ.P.path.plan = null; GQ.refresh(); }); }).concat([h('button.btn', { 'data-act': 'placement', onclick: function () { GQ.go('placement'); } }, 'Run the placement check')]))]));
+    settings0(body, cleanup);
+    // the boss-unlock option belongs to a dropped feature: hide it, keep the setting
+    Array.prototype.forEach.call(body.querySelectorAll('section.psec'), function (sec) { var t = sec.querySelector('h2'); if (t && /Temple bosses|^Level$/.test(t.textContent)) sec.remove(); });
+    var c = D.counts();
+    body.appendChild(row('About', [UI.lines(['Grammar & Spelling Quest · version ' + GQ.version + ' · ' + c.words + ' words, ' + c.items + ' grammar items.', 'Fan art inspired by The Legend of Zelda: Ocarina of Time; not affiliated with Nintendo.', 'Fonts: Cinzel, Nunito, Atkinson Hyperlegible, OpenDyslexic (SIL OFL). Voice: Kokoro (Apache 2.0).'])]));
+  };
+  /** Backup: Family Sync plus a backup code a grown-up can save and restore (restoring keeps a copy of the old run) */
+  PA.render.backup = function (body, cleanup) {
+    var syncHost = h('div.syncbox');
+    body.appendChild(h('section.psec', [h('h2.subtitle', 'Family Sync'), syncHost]));
+    try { var c = GQ.sync.mountConnect(syncHost); if (c && c.destroy) cleanup.push(function () { c.destroy(); }); } catch (e) { GQ.logError(e); }
+    var out = h('textarea.backupcode', { rows: 4, readonly: true, 'aria-label': 'Backup code' });
+    var inp = h('textarea.backupcode', { rows: 4, placeholder: 'Paste a backup code here', 'aria-label': 'Paste a backup code' });
+    var msg = h('p.small', { role: 'status' });
+    body.appendChild(h('section.psec', [h('h2.subtitle', 'Backup code'), h('p.small', 'A copy of his Grammar & Spelling Quest progress as text. Keep it somewhere safe.'),
+      h('div.actions', [h('button.btn', { 'data-act': 'backup-make', onclick: function () { out.value = PA.backupCode(); try { out.select(); } catch (e) {} msg.textContent = 'Backup code ready: copy it.'; } }, 'Make a backup code')]), out,
+      h('h2.subtitle', 'Restore'), inp, h('div.actions', [h('button.btn', { 'data-act': 'backup-restore', onclick: function () { var r = PA.restoreCode(inp.value); msg.textContent = r.ok ? 'Restored. His previous progress was kept as a copy.' : 'That code did not work: ' + r.why; if (r.ok) setTimeout(function () { GQ.home(); }, 600); } }, 'Restore from the code')]), msg]));
+  };
+  PA.backupCode = function () { return 'GQB1.' + btoa(unescape(encodeURIComponent(JSON.stringify({ v: 1, app: 'grammar', at: new Date().toISOString(), progress: GQ.P })))); };
+  PA.restoreCode = function (code) {
+    try {
+      var m = /^GQB1\.([A-Za-z0-9+/=\s]+)$/.exec(String(code || '').trim()); if (!m) return { ok: false, why: 'not a backup code' };
+      var o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ''))))); if (!o || o.app !== 'grammar' || !o.progress || typeof o.progress !== 'object') return { ok: false, why: 'not a Grammar & Spelling Quest backup' };
+      if (GQ.viewOnly()) return { ok: false, why: 'view-only on this device' };
+      GQ.store.set(GQ.KEYS.archive, { v: 1, at: new Date().toISOString(), progress: GQ.P });
+      GQ.store.set(GQ.KEYS.progress, o.progress); GQ.P = GQ.load(); GQ.save();
+      return { ok: true };
+    } catch (e) { return { ok: false, why: 'it could not be read' }; }
   };
 })();
 
@@ -3052,6 +3439,7 @@
       var testOn = /[?&]test\b/.test(location.search) || GQ.store.raw(GQ.KEYS.test) === '1';
       if (testOn) window.__GQ_TEST__ = { GQ: GQ, go: function (n, p) { GQ.go(n, p || {}); }, speed: function (s) { GQ.speed = s; } };
       var hash = (location.hash || '').replace(/^#/, '').split('?')[0];
+      if (GQ.DEEP) DEEP = GQ.DEEP; // the simple daily path opens only its own screens from a link
       var first = GQ.P.nickname ? (DEEP[hash] ? hash : 'home') : 'welcome';
       GQ.go(first, {}, { replace: true });
       document.documentElement.classList.add('ready');

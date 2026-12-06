@@ -1,5 +1,5 @@
-/* Grammar & Spelling Quest service worker (202612060258) */
-const CACHE = 'grammarQuest-202612060258';
+/* Grammar & Spelling Quest service worker (202612061025) */
+const CACHE = 'grammarQuest-202612061025';
 const FILES = ["./","app.css","app.js","art-1.js","art-2.js","art-3.js","data.js","family-sync.js","family-wallet.js","games.js","icon-256.webp","index.html","kit.js","manifest.webmanifest"];
 const NETWORK_FIRST = ['./', 'index.html', 'app.js', 'app.css'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });

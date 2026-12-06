@@ -615,6 +615,29 @@ mark.hlp{background:#ffd76a;color:#7a2a00;border-radius:5px;padding:0 2px}
 .rexpic,.qpic,.storypic,.wordpic{mix-blend-mode:multiply}
 .btn.small.rulemore{font-size:20px;min-height:48px;min-width:48px}
 
+/* ---------- the simple daily path: Home = Today / Review / Play ---------- */
+.home3{width:100%;max-width:min(96vw,clamp(760px,70vw,1100px));display:flex;flex-direction:column;gap:18px;margin:0 auto}
+.bigtiles{display:grid;grid-template-columns:2fr 1fr 1fr;gap:16px}
+.bigtile{min-height:clamp(150px,22vh,230px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;border-radius:22px}
+.bigtile .ticon{font-size:clamp(40px,4vw,60px)}.bigtile .tlabel{font-size:clamp(28px,2.4vw,40px)}.bigtile .tsub{font-size:20px;text-align:center}
+@media (max-width:700px){.bigtiles{grid-template-columns:1fr}.bigtile{min-height:120px;flex-direction:row;justify-content:flex-start;gap:16px;padding:12px 20px;flex-wrap:wrap}.bigtile .tsub{flex-basis:100%;text-align:left;margin-left:64px;margin-top:-8px}}
+.tb-tokens{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 14px;border-radius:999px;background:#fff4d6;border:2px solid #d4a73c;color:#3e2716;font-size:20px}
+.tb-tokens .ico{width:24px;height:24px}
+.beat .bubble{max-width:min(100%,780px)}
+.beatmap{display:flex;gap:10px 18px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.beatstep{font-size:20px;color:#5a3a22}.beatstep b{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#d4a73c;color:#fff}
+.pathdots{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0}
+@media (max-width:700px){.pathdots{grid-template-columns:1fr}}
+.pathstep{background:#fff;border:2px solid #e3cf9f;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pathstep.now{border-color:#d4a73c;box-shadow:0 0 0 3px rgba(212,167,60,.35)}.pathstep.done{background:#eef8ea;border-color:#8cc58a}
+.pathico{font-size:34px}.pathlabel{font-weight:800;font-size:21px;text-align:center}.pathsub{font-size:20px;color:#6b5236;text-align:center}
+.donecard{position:relative;overflow:hidden}.done-hero{width:clamp(140px,16vw,220px);height:auto}
+.confetti{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#ffd76a 3px,transparent 4px) 0 0/60px 60px,radial-gradient(circle,#8a5cc7 3px,transparent 4px) 30px 30px/60px 60px;opacity:.35;animation:confetti 6s linear infinite}
+@keyframes confetti{to{background-position:0 240px,30px 270px}}
+@media (prefers-reduced-motion:reduce){.confetti{animation:none}}
+.playnote{font-size:20px;color:#fbefc8;background:rgba(31,74,46,.85);border-radius:999px;padding:4px 12px}
+.backupcode{width:100%;font:16px/1.3 ui-monospace,monospace;border:2px solid #e3cf9f;border-radius:10px;padding:8px}
+
 /* Grammar & Spelling Quest — games.css (all rules scoped under .gq-game) */
 .gq-game {
   --gq-gold: #d4a73c; --gq-gold-dk: #9a7224; --gq-gold-lt: #f0d58a; --gq-parch: #f6ecd2; --gq-parch2: #eedfba;
