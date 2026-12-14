@@ -1,1 +1,45 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><script>(function(){window.GQ_BOOT_ERRORS=[];function show(m){window.GQ_BOOT_ERRORS.push(String(m));if(!/[?&]debug/.test(location.search))return;var d=document.getElementById('bootErr');if(!d){d=document.createElement('pre');d.id='bootErr';d.style.cssText='position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;margin:0;background:#300;color:#fff;font:14px monospace;z-index:99;padding:8px';(document.body||document.documentElement).appendChild(d);}d.textContent+=m+'\n';}window.addEventListener('error',function(e){show((e.message||'error')+' @'+(e.filename||'')+':'+(e.lineno||''));});window.addEventListener('unhandledrejection',function(e){show('promise: '+(e.reason&&(e.reason.stack||e.reason.message)||e.reason));});try{localStorage.getItem('x');}catch(e){window.GQ_PREVIEW=true;}})();</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f2a1d"><title>Grammar &amp; Spelling Quest</title><meta name="description" content="Spelling word study, grammar lessons and word games for grades 3 to 5."><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com http://127.0.0.1:* http://localhost:*; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-256.webp"><link rel="stylesheet" href="app.css"></head><body><div id="scene"></div><div id="app"><div id="previewBanner" class="preview-banner" hidden>Preview mode: progress won't be saved</div><div id="syncBanner" class="sync-banner"></div><header id="topbar"></header><main id="screen" class="screen"></main></div><script src="art-1.js"></script><script src="art-2.js"></script><script src="art-3.js"></script><script src="kit.js"></script><script src="family-wallet.js"></script><script src="family-sync.js"></script><script src="data.js"></script><script src="games.js"></script><script src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Grammar &amp; Spelling Quest has moved</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://sina2jp.github.io/family/grammar-quest/">
+<noscript><meta http-equiv="refresh" content="0; url=/family/grammar-quest/"></noscript>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#101a2a;color:#eef3fb;
+font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:24px;text-align:center}
+h1{font-size:24px;margin:0 0 8px}
+p{color:#9fb0c9;margin:0 0 18px}
+a{display:inline-block;background:#f4a922;color:#20170a;text-decoration:none;font-weight:700;
+border-radius:999px;padding:12px 22px}
+</style>
+</head><body><main>
+<h1>Grammar &amp; Spelling Quest has moved</h1>
+<p id="s">Taking you to its new home…</p>
+<p><a id="go" href="/family/grammar-quest/">Open Grammar &amp; Spelling Quest</a></p>
+</main>
+<script>
+(function () {
+  var TO = "/family/grammar-quest/";
+  var done = false;
+  function go() { if (done) return; done = true; location.replace(TO); }
+  var t = setTimeout(go, 2500);                 // never hang, whatever happens below
+  var jobs = [];
+  try {
+    // The old app installed a service worker. Remove it and its caches, or it
+    // keeps serving the old app from this address.
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+      jobs.push(navigator.serviceWorker.getRegistrations()
+        .then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
+        .catch(function () {}));
+    }
+    if (window.caches && caches.keys) {
+      jobs.push(caches.keys()
+        .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
+        .catch(function () {}));
+    }
+  } catch (e) {}
+  Promise.all(jobs).then(function () { clearTimeout(t); go(); }, function () { clearTimeout(t); go(); });
+})();
+</script>
+</body></html>
